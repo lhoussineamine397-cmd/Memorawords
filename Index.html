@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MemoraWords | Power Edition</title>
+    <style>
+        :root {
+            --primary: #6366f1; --bg: #0f172a; --panel: #1e293b; --text: #f1f5f9; --dim: #94a3b8;
+            --chart-bg: #1e293b; /* Dark color for tables */
+        }
+
+        /* Theme Variants */
+        body.theme-white { --bg: #f8fafc; --panel: #ffffff; --text: #0f172a; --dim: #64748b; --primary: #3b82f6; --chart-bg: #ffffff; }
+        body.theme-black { --bg: #000000; --panel: #111111; --text: #ffffff; --dim: #71717a; --primary: #3f3f46; --chart-bg: #111111; }
+        body.theme-green { --bg: #064e3b; --panel: #065f46; --text: #ecfdf5; --dim: #a7f3d0; --primary: #10b981; --chart-bg: #065f46; }
+        body.theme-blue { --bg: #1e3a8a; --panel: #1e40af; --text: #eff6ff; --dim: #bfdbfe; --primary: #60a5fa; --chart-bg: #1e40af; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background-color: var(--bg); color: var(--text); min-height: 100vh; display: flex; transition: 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+
+        /* Sidebar Design */
+        nav { width: 280px; background: rgba(0,0,0,0.2); border-right: 1px solid rgba(255,255,255,0.1); padding: 30px 20px; display: flex; flex-direction: column; }
+        .nav-item { padding: 14px 18px; border-radius: 12px; cursor: pointer; margin-bottom: 8px; transition: 0.3s; color: var(--dim); display: flex; align-items: center; gap: 12px; font-weight: 500; }
+        .nav-item:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+        .nav-item.active { background: var(--primary); color: white; box-shadow: 0 10px 20px -5px var(--primary); }
+
+        main { flex: 1; padding: 40px; overflow-y: auto; }
+        .header-ui { margin-bottom: 20px; }
+
+        /* 3D Card Effect */
+        .card-zone { max-width: 650px; margin: 0 auto; perspective: 2000px; }
+        .stage { height: 350px; width: 100%; position: relative; }
+        .card { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer; }
+        .card.flipped { transform: rotateY(180deg); }
+        .face { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 30px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px; text-align: center; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5); }
+        .front { background: var(--panel); }
+        .back { background: linear-gradient(135deg, var(--primary), #4338ca); color: white; transform: rotateY(180deg); }
+
+        /* SRS Buttons Styling */
+        .srs-btn { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px; border: none; border-radius: 14px; cursor: pointer; font-weight: 700; transition: 0.3s; color: white; text-transform: uppercase; }
+        .srs-btn span { font-size: 0.7rem; opacity: 0.8; font-weight: normal; }
+
+        /* Table & Progress Styling (Darkened) */
+        .chart-card, .history-card { background: var(--chart-bg); padding: 30px; border-radius: 20px; margin-top: 25px; color: var(--text); text-align: center; border: 1px solid rgba(255,255,255,0.05); }
+        .chart-visual { height: 150px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 20px; border-bottom: 2px solid rgba(255,255,255,0.1); position: relative; }
+        .bar { width: 30px; background: rgba(99, 102, 241, 0.2); position: relative; border-radius: 4px 4px 0 0; }
+        .dot { width: 10px; height: 10px; background: #6366f1; border-radius: 50%; position: absolute; bottom: -5px; left: 50%; transform: translateX(-50%); }
+        .bar-label { font-size: 0.7rem; color: var(--dim); margin-top: 10px; position: absolute; bottom: -35px; width: 100%; left: 0; }
+
+        .history-table { width: 100%; border-collapse: collapse; text-align: left; }
+        .history-table th { border-bottom: 2px solid rgba(255,255,255,0.1); padding: 12px; color: var(--dim); font-size: 0.85rem; }
+        .history-table td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 0.9rem; }
+
+        /* Pomodoro Restored to Original Grid */
+        .pomo-dashboard { background: #000; border: 4px solid #333; border-radius: 40px; padding: 50px; box-shadow: 0 0 60px rgba(255, 121, 198, 0.15); text-align: center; width: 100%; max-width: 800px; margin: 0 auto; }
+        .timer-display-big { font-size: 8rem; font-weight: 900; font-family: monospace; color: #ff79c6; text-shadow: 0 0 20px rgba(255, 121, 198, 0.5); margin-bottom: 20px; }
+        .timer-inputs-row { display: flex; justify-content: center; align-items: center; gap: 10px; margin-bottom: 30px; }
+        .t-input { width: 80px; height: 50px; font-size: 1.5rem; text-align: center; background: #111; border: 2px solid #333; color: white; border-radius: 10px; }
+        .pomo-controls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; }
+        .btn-p { padding: 15px; border-radius: 12px; border: none; font-weight: bold; cursor: pointer; color: white; text-transform: uppercase; }
+
+        /* Management Styles */
+        .mgmt-section { background: var(--panel); padding: 30px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.05); }
+        .input-full { width: 100%; padding: 16px; background: var(--bg); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; color: var(--text); margin-bottom: 15px; outline: none; transition: 0.2s; }
+        .btn { padding: 16px 24px; border: none; border-radius: 14px; cursor: pointer; font-weight: 700; transition: 0.3s; color: white; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-add { background: var(--primary); width: 120px; }
+
+        .settings-card { background: var(--panel); padding: 25px; border-radius: 20px; margin-bottom: 20px; border: 1px solid rgba(255,255,255,0.05); }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 25px; }
+        th { text-align: left; padding: 15px; color: var(--dim); border-bottom: 2px solid var(--bg); font-size: 0.8rem; text-transform: uppercase; }
+        td { padding: 15px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h2 style="margin-bottom: 40px; color: var(--primary); letter-spacing: -1px;">MemoraWords</h2>
+    <div class="nav-item active" id="nav-study" onclick="setView('study')"><span>📖</span> Study</div>
+    <div class="nav-item" id="nav-pomo" onclick="setView('pomo')"><span>⏱️</span> Pomodoro</div>
+    <div class="nav-item" id="nav-deck" onclick="setView('deck')"><span>📗</span> My words</div>
+    <div class="nav-item" id="nav-progress" onclick="setView('progress')"><span>📈</span> Progress</div>
+    <div class="nav-item" id="nav-settings" onclick="setView('settings')"><span>⚙️</span> Settings</div>
+</nav>
+
+<main>
+    <div class="header-ui">
+        <h1 id="view-title">Study Session</h1>
+    </div>
+
+    <div id="view-study" class="card-zone">
+        <div class="stage">
+            <div class="card" id="mainCard" onclick="this.classList.toggle('flipped')">
+                <div class="face front">
+                    <div style="font-size: 0.7rem; background: var(--primary); padding: 5px 12px; border-radius: 20px; margin-bottom: 20px;">WORD</div>
+                    <div style="font-size: 4rem; font-weight: 900;" id="q-text">Ready?</div>
+                </div>
+                <div class="face back">
+                    <div style="font-size: 1.8rem; font-weight: 600;" id="a-text">Add words to begin</div>
+                    <div id="s-display" style="margin-top: 30px; font-style: italic; background: rgba(0,0,0,0.2); padding: 15px; border-radius: 12px; width: 100%;"></div>
+                </div>
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 25px;">
+            <button class="srs-btn" style="background:#ef4444;" onclick="handleSRS(1)">Again <span>1m</span></button>
+            <button class="srs-btn" style="background:#f59e0b;" onclick="handleSRS(2)">Hard <span>1d</span></button>
+            <button class="srs-btn" style="background:#3b82f6;" onclick="handleSRS(3)">Good <span>6d</span></button>
+            <button class="srs-btn" style="background:#10b981;" onclick="handleSRS(4)">Easy <span>12d</span></button>
+        </div>
+    </div>
+
+    <div id="view-pomo" style="display:none;">
+        <div class="pomo-dashboard">
+            <div class="timer-display-big" id="p-clock">00:15:00</div>
+            <div class="timer-inputs-row">
+                <input type="number" id="h-in" class="t-input" value="0">
+                <span style="font-size: 1.5rem; color: #333;">:</span>
+                <input type="number" id="m-in" class="t-input" value="15">
+                <span style="font-size: 1.5rem; color: #333;">:</span>
+                <input type="number" id="s-in" class="t-input" value="0">
+            </div>
+            <div class="pomo-controls">
+                <button class="btn-p" style="background:#10b981;" id="p-start-btn" onclick="runPomo()">Start</button>
+                <button class="btn-p" style="background:#f59e0b;" onclick="stopPomo()">Stop</button>
+                <button class="btn-p" style="background:#ef4444;" onclick="resetPomo()">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="view-progress" style="display:none;">
+        <div class="settings-card">
+            <h3>Learning Progress</h3>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 20px;">
+                <div style="background:var(--bg); padding:20px; border-radius:15px; text-align:center;">
+                    <h2 id="total-val" style="color:var(--primary)">0</h2>
+                    <p style="color:var(--dim); font-size:0.8rem;">Total Vocabulary</p>
+                </div>
+                <div style="background:var(--bg); padding:20px; border-radius:15px; text-align:center;">
+                    <h2 id="due-val" style="color:#ef4444">0</h2>
+                    <p style="color:var(--dim); font-size:0.8rem;">Cards Due</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-card">
+            <div style="font-size: 1.2rem; margin-bottom: 20px; font-weight: 500;">Practice <b>Every Day</b></div>
+            <div class="chart-visual">
+                <div class="bar" style="height: 10%"><div class="dot"></div><div class="bar-label">Mon</div></div>
+                <div class="bar" style="height: 10%"><div class="dot"></div><div class="bar-label">Tue</div></div>
+                <div class="bar" style="height: 10%"><div class="dot"></div><div class="bar-label">Wed</div></div>
+                <div class="bar" style="height: 10%"><div class="dot"></div><div class="bar-label">Thu</div></div>
+                <div class="bar" style="height: 10%"><div class="dot"></div><div class="bar-label">Fri</div></div>
+                <div class="bar" style="height: 10%"><div class="dot"></div><div class="bar-label">Sat</div></div>
+                <div class="bar" style="height: 50%; background: rgba(99, 102, 241, 0.5);"><div class="dot" style="bottom: 100%;"></div><div class="bar-label">Sun</div></div>
+            </div>
+        </div>
+
+        <div class="history-card">
+            <h3 id="reviewed-count-text" style="margin-bottom: 20px;">Reviewed 0 Words Today</h3>
+            <table class="history-table">
+                <thead><tr><th>Word</th><th>Translation</th><th>Next Due</th></tr></thead>
+                <tbody id="history-list-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="view-deck" style="display:none;">
+        <div class="mgmt-section">
+            <input type="text" id="in-s" class="input-full" placeholder="Enter full sentence here...">
+            <div style="display:flex; gap:15px;">
+                <input type="text" id="in-w" placeholder="Word" style="flex:1; padding:16px; border-radius:14px; background:var(--bg); border:1px solid rgba(255,255,255,0.1); color:white;">
+                <input type="text" id="in-d" placeholder="Definition" style="flex:2; padding:16px; border-radius:14px; background:var(--bg); border:1px solid rgba(255,255,255,0.1); color:white;">
+                <button class="btn btn-add" onclick="addWord()">ADD</button>
+            </div>
+            <table>
+                <thead><tr><th>Word</th><th>Definition</th><th>Sentence</th><th>Action</th></tr></thead>
+                <tbody id="full-list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="view-settings" style="display:none;">
+        <div class="settings-card">
+            <h3>Themes</h3>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-top: 20px;">
+                <button class="btn" style="background:#ffffff; color:#000;" onclick="applyTheme('white')">White</button>
+                <button class="btn" style="background:#000000; color:#fff;" onclick="applyTheme('black')">Black</button>
+                <button class="btn" style="background:#10b981; color:#fff;" onclick="applyTheme('green')">Green</button>
+                <button class="btn" style="background:#3b82f6; color:#fff;" onclick="applyTheme('blue')">Blue</button>
+                <button class="btn" style="background:#0e3d8a; color:#fff;" onclick="applyTheme('Navy')">Navy</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    let deck = JSON.parse(localStorage.getItem('lexi_v4')) || [];
+    let reviewedToday = JSON.parse(localStorage.getItem('reviewed_today')) || [];
+    let currentIdx = -1;
+    let pomoSecs = 900;
+    let pomoInterval = null;
+
+    function setView(view) {
+        document.querySelectorAll('main > div:not(.header-ui)').forEach(d => d.style.display = 'none');
+        const target = document.getElementById(`view-${view}`);
+        if(target) target.style.display = 'block';
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        const nav = document.getElementById(`nav-${view}`);
+        if(nav) nav.classList.add('active');
+        document.getElementById('view-title').innerText = view.charAt(0).toUpperCase() + view.slice(1);
+        if(view === 'deck') renderTable();
+        if(view === 'study') loadDueCard();
+        if(view === 'progress') updateProgressData();
+    }
+
+    function updateProgressData() {
+        document.getElementById('total-val').innerText = deck.length;
+        document.getElementById('due-val').innerText = deck.filter(c => c.next <= Date.now()).length;
+        document.getElementById('reviewed-count-text').innerText = `Reviewed ${reviewedToday.length} Words Today`;
+        document.getElementById('history-list-body').innerHTML = reviewedToday.map(item => `
+            <tr><td><b>${item.w}</b></td><td>${item.d}</td><td style="color:var(--dim)">${item.nextStr}</td></tr>
+        `).join('') || '<tr><td colspan="3" style="text-align:center; padding:20px;">No words reviewed today.</td></tr>';
+    }
+
+    function addWord() {
+        const w = document.getElementById('in-w').value, d = document.getElementById('in-d').value, s = document.getElementById('in-s').value;
+        if(!w || !d) return alert("Required!");
+        deck.push({ w, d, s, box: 1, next: Date.now() });
+        save(); renderTable();
+        document.getElementById('in-w').value = ''; document.getElementById('in-d').value = ''; document.getElementById('in-s').value = '';
+    }
+
+    function loadDueCard() {
+        const due = deck.filter(c => c.next <= Date.now()).sort((a,b) => a.next - b.next);
+        const card = document.getElementById('mainCard');
+        card.classList.remove('flipped');
+        if(due.length === 0) {
+            document.getElementById('q-text').innerText = "Done! 🎉";
+            document.getElementById('a-text').innerText = "No more cards due.";
+            document.getElementById('s-display').innerText = "";
+            currentIdx = -1; return;
+        }
+        currentIdx = deck.indexOf(due[0]);
+        document.getElementById('q-text').innerText = deck[currentIdx].w;
+        document.getElementById('a-text').innerText = deck[currentIdx].d;
+        document.getElementById('s-display').innerText = deck[currentIdx].s ? `"${deck[currentIdx].s}"` : "";
+    }
+
+    function handleSRS(level) {
+        if(currentIdx === -1) return;
+        const intervals = [0, 60000, 86400000, 518400000, 1036800000];
+        const nextLabels = ["Now", "In 1 minute", "Tomorrow", "In 6 days", "In 12 days"];
+        
+        reviewedToday.unshift({ w: deck[currentIdx].w, d: deck[currentIdx].d, nextStr: nextLabels[level] });
+        if(reviewedToday.length > 10) reviewedToday.pop();
+        localStorage.setItem('reviewed_today', JSON.stringify(reviewedToday));
+
+        deck[currentIdx].next = Date.now() + intervals[level];
+        save(); loadDueCard();
+    }
+
+    function renderTable() {
+        document.getElementById('full-list').innerHTML = deck.map((c, i) => `
+            <tr><td><b>${c.w}</b></td><td>${c.d}</td><td>${c.s || '-'}</td>
+            <td><button style="background:none; border:none; cursor:pointer;" onclick="deleteCard(${i})">🗑️</button></td></tr>
+        `).join('');
+    }
+
+    function deleteCard(i) { if(confirm("Delete?")) { deck.splice(i, 1); save(); renderTable(); } }
+    function save() { localStorage.setItem('lexi_v4', JSON.stringify(deck)); }
+    function applyTheme(t) { document.body.className = 'theme-' + t; localStorage.setItem('pref_theme', t); }
+
+    function runPomo() {
+        const btn = document.getElementById('p-start-btn');
+        if(pomoInterval) {
+            clearInterval(pomoInterval); pomoInterval = null; btn.innerText = "Resume";
+        } else {
+            if(btn.innerText !== "Resume") {
+                pomoSecs = (parseInt(document.getElementById('h-in').value)*3600) + (parseInt(document.getElementById('m-in').value)*60) + parseInt(document.getElementById('s-in').value);
+            }
+            btn.innerText = "Pause";
+            pomoInterval = setInterval(() => {
+                if(pomoSecs <= 0) { clearInterval(pomoInterval); alert("Finished!"); return; }
+                pomoSecs--; updateClock();
+            }, 1000);
+        }
+    }
+    function stopPomo() { clearInterval(pomoInterval); pomoInterval = null; document.getElementById('p-start-btn').innerText = "Start"; }
+    function resetPomo() { stopPomo(); pomoSecs = 900; updateClock(); }
+    function updateClock() {
+        const h = Math.floor(pomoSecs/3600), m = Math.floor((pomoSecs%3600)/60), s = pomoSecs%60;
+        document.getElementById('p-clock').innerText = `${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+    }
+
+    const savedT = localStorage.getItem('pref_theme');
+    if(savedT) applyTheme(savedT);
+    setView('study');
+</script>
+</body>
+      </html>
